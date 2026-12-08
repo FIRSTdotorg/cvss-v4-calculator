@@ -66,6 +66,9 @@ const app = Vue.createApp({
             metrics.shift()
 
             // Ensure compliance first
+            const mandatoryMetricCount = Object.values(
+                this.cvssConfigData["Base Metrics"].metric_groups
+            ).reduce((count, group) => count + Object.keys(group).length, 0)
             toSelect = {}
             oi = 0
             for (index in metrics) {
@@ -81,9 +84,8 @@ const app = Vue.createApp({
                     }
                     if (key != expected[0]) {
                         // If not this metric but is mandatory, the vector is invalid
-                        // As the only mandatory ones are from the Base group, 11 is the
-                        // number of metrics part of it.
-                        if (oi <= 11) {
+                        // Only metrics from the Base group are mandatory.
+                        if (oi <= mandatoryMetricCount) {
                             console.log("Error invalid vector, missing mandatory metrics")
                             return
                         }
@@ -101,6 +103,12 @@ const app = Vue.createApp({
                 if (key in this.cvssSelected) {
                     toSelect[key] = value
                 }
+            }
+
+            // Ending early must not silently fill missing Base metrics with defaults.
+            if (oi < mandatoryMetricCount) {
+                console.log("Error invalid vector, missing mandatory metrics")
+                return
             }
 
             // Apply iff is compliant
